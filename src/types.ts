@@ -24,6 +24,7 @@ export interface GenerationResult {
   success: boolean;
   message: string;
   eventsCreated: number;
+  provClaimId?: string;
 }
 
 export interface ConnectionResult {

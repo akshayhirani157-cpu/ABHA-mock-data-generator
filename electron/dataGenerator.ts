@@ -310,6 +310,8 @@ export class DataGenerator {
       client = await this.getClient();
       onProgress?.('Database connected successfully');
 
+      const generatedProvClaimIds: string[] = [];
+
       for (let i = 0; i < config.numberOfEvents; i++) {
         try {
           await client.beginTransaction();
@@ -445,6 +447,7 @@ export class DataGenerator {
 
           onProgress?.('Committing transaction...');
           await client.commit();
+          generatedProvClaimIds.push(provClaimNo);
           eventsCreated++;
           onProgress?.(`Success: Generated event ${eventsCreated}`);
 
@@ -459,7 +462,8 @@ export class DataGenerator {
       return {
         success: eventsCreated > 0,
         message: `Successfully created ${eventsCreated} events.${failedEvents > 0 ? ` Failed: ${failedEvents}. Last error: ${lastError?.message || 'Unknown'}` : ''}`,
-        eventsCreated
+        eventsCreated,
+        provClaimId: generatedProvClaimIds.length > 0 ? generatedProvClaimIds[generatedProvClaimIds.length - 1] : undefined
       };
 
     } catch (error) {

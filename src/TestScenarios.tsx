@@ -9,7 +9,7 @@ interface TestScenario {
 interface TestResult {
   success: boolean;
   message: string;
-  eventId?: string;
+  provClaimId?: string;
 }
 
 const EVENT_GROUPS: Record<string, TestScenario[]> = {
@@ -1354,9 +1354,7 @@ const TestScenarios: React.FC<Props> = ({ dbConfig, isConnected }) => {
         newResults[scenarioId] = {
           success: result.success,
           message: result.message,
-          // DataGenerator currently doesn't return the generated DB eventid.
-          // Keep a stable UI id so users can correlate the action.
-          eventId: result.success ? `TEST-${scenarioId}-${Date.now().toString(36).toUpperCase()}` : undefined,
+          provClaimId: result.success ? result.provClaimId : undefined,
         };
       } catch (e) {
         newResults[scenarioId] = {
@@ -1456,7 +1454,7 @@ const TestScenarios: React.FC<Props> = ({ dbConfig, isConnected }) => {
                     {result ? (
                       result.success ? (
                         <span className="result-success">
-                          ✅ {result.eventId ? `Event ID: ${result.eventId}` : 'Generated'}
+                          ✅ {result.provClaimId !== undefined ? `PROVCLAIMID: ${result.provClaimId}` : 'Generated'}
                         </span>
                       ) : (
                         <span className="result-error">
