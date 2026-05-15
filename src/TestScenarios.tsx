@@ -1368,7 +1368,59 @@ const TestScenarios: React.FC<Props> = ({ dbConfig, isConnected }) => {
     setIsGenerating(false);
   };
 
+  const handleDownload = () => {
+    // Flatten EVENT_GROUPS to easily look up descriptions and groups by ID
+    const scenarioMap = new Map<string, { group: string; description: string }>();
+    Object.entries(EVENT_GROUPS).forEach(([group, scenarios]) => {
+      scenarios.forEach(s => {
+        scenarioMap.set(s.id, { group, description: s.description });
+      });
+    });
+
+    const csvRows = [];
+    // Header based on user requirements
+    csvRows.push([
+      'Test Run Date',
+      'ADT Events tested',
+      'Scenario Description',
+      'Env',
+      'Provider Type',
+      'Status',
+      'Provclaimids',
+      'Negative Error Details'
+    ].join(','));
+
+    // Only process selected scenarios that have results
+    selectedScenarios.forEach(id => {
+      const result = testResults[id];
+      if (!result) return;
+
+      const info = scenarioMap.get(id);
+      const row = [
+        `"${new Date().toLocaleString()}"`,
+        `"${info?.group || ''}"`,
+        `"${(info?.description || '').replace(/"/g, '""')}"`,
+        `"${dbConfig.type} (${dbConfig.host})"`,
+        `"${providerType}"`,
+        `"${result.success ? 'Success' : 'Failed'}"`,
+        `"${result.provClaimId || ''}"`,
+        `"${(!result.success ? result.message : '').replace(/"/g, '""')}"`
+      ];
+      csvRows.push(row.join(','));
+    });
+
+    const csvString = csvRows.join('\n');
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `nphies_test_report_${new Date().toISOString().replace(/T/, '_').replace(/:/g, '-').split('.')[0]}.csv`);
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const activeCount = currentGroupIds.filter(id => selectedScenarios.includes(id)).length;
+  const allSelectedHaveResults = selectedScenarios.length > 0 && selectedScenarios.every(id => testResults[id] !== undefined);
 
   return (
     <div className="test-scenarios-section">
@@ -1432,6 +1484,13 @@ const TestScenarios: React.FC<Props> = ({ dbConfig, isConnected }) => {
                 disabled={Object.keys(testResults).length === 0}
               >
                 Clear Results
+              </button>
+              <button
+                className="btn btn-success btn-small"
+                onClick={handleDownload}
+                disabled={!allSelectedHaveResults}
+              >
+                Download
               </button>
             </div>
           </div>
